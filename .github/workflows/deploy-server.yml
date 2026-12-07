@@ -1,0 +1,53 @@
+name: Deploy server to Azure
+
+# CD: every push to main that touches server/ builds the jar and deploys it
+# to the Azure App Service (the app's secrets/settings live in Azure, not here).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-server.yml'
+  workflow_dispatch: # manual run from the Actions tab
+
+env:
+  AZURE_WEBAPP_NAME: sportscourt-denis
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Build the jar
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar --no-daemon
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: server/build/libs/backend-0.0.1-SNAPSHOT.jar
+
+      - name: Health check
+        working-directory: .
+        run: |
+          # F1 starts slowly: retry for ~3 minutes
+          for i in $(seq 1 18); do
+            if curl -fsS "https://${AZURE_WEBAPP_NAME}.azurewebsites.net/health"; then
+              echo; echo "server is up"; exit 0
+            fi
+            echo "waiting for the server ($i/18)..."; sleep 10
+          done
+          echo "health check failed"; exit 1
