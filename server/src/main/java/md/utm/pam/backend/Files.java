@@ -34,7 +34,10 @@ public class Files {
 	static final long MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 	private final Db db;
-	private final File uploadsDir = new File("uploads");
+	/** uploads/ lives in DATA_DIR when set (Azure: /home/data), else next to the server. */
+	private final File uploadsDir = System.getenv("DATA_DIR") == null
+			? new File("uploads")
+			: new File(System.getenv("DATA_DIR"), "uploads");
 
 	Files(Db db) {
 		this.db = db;
