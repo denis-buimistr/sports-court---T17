@@ -13,11 +13,14 @@ import 'models/courts_model.dart';
 import 'models/slots_model.dart';
 import 'router.dart';
 
-// the Android emulator does not know "localhost": the laptop is 10.0.2.2;
-// iOS simulator / desktop / web reach the server at localhost.
-// On a real phone: put the laptop's IP in the local network here.
-final String apiBase =
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+// Server address. Cloud (Azure) build:
+//   flutter run --dart-define=API_BASE=https://<app>.azurewebsites.net
+// Without it the app talks to the laptop: the Android emulator does not know
+// "localhost" (the laptop is 10.0.2.2); iOS simulator / desktop / web use localhost.
+const String _apiBaseOverride = String.fromEnvironment('API_BASE');
+final String apiBase = _apiBaseOverride.isNotEmpty
+    ? _apiBaseOverride
+    : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? 'http://10.0.2.2:8080'
         : 'http://localhost:8080';
 

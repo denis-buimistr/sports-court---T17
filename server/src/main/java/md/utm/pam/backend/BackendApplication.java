@@ -30,6 +30,9 @@ import jakarta.servlet.http.HttpServletResponse;
 public class BackendApplication implements WebMvcConfigurer {
 
 	public static void main(String[] args) {
+		// SQLite creates the db file but not its folder: make DATA_DIR first
+		String dataDir = System.getenv("DATA_DIR");
+		if (dataDir != null) new java.io.File(dataDir).mkdirs();
 		SpringApplication.run(BackendApplication.class, args);
 	}
 
